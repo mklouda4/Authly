@@ -1,17 +1,24 @@
-﻿@inject IApplicationService ApplicationService
+﻿@using System.Globalization
+@inject IApplicationService ApplicationService
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#181d25" media="(prefers-color-scheme: dark)" />
     <base href="/" />
     <title>@ApplicationService.ApplicationName</title>
-    <link rel="stylesheet" href="@Assets["styles.css"]" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="manifest" href="/site.webmanifest">
+    <script src="@Assets["js/app.js"]"></script>
+    <link rel="stylesheet" href="@Assets["css/ds/tokens.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ds/base.css"]" />
+    <link rel="stylesheet" href="@Assets["css/app.css"]" />
     <HeadOutlet />
 </head>
 
@@ -21,11 +28,6 @@
         <Routes @rendermode="@(new InteractiveServerRenderMode(prerender: false))" />
     </CascadingAuthenticationState>
     <script src="_framework/blazor.web.js"></script>
-    <script src="@Assets["js/language-selector.js"]"></script>
-    <script src="@Assets["js/clipboard.js"]"></script>
-    <script src="@Assets["js/theme.js"]"></script>
-
-
 </body>
 
 </html>

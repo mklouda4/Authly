@@ -1,0 +1,25 @@
+﻿@* Stránka s jednou kartou uprostřed: přihlášení, odhlášení, chyby. *@
+
+<main class="auth" id="main">
+    <div class="card auth-card">
+        <div class="auth-head">
+            <span class="brand-logo" aria-hidden="true"><Icon Name="shield-half" /></span>
+            <h1 tabindex="-1">@Title</h1>
+            @if (Subtitle is not null)
+            {
+                <p class="muted">@Subtitle</p>
+            }
+        </div>
+        @ChildContent
+    </div>
+    <div class="auth-foot">
+        <LanguageSelector />
+        <ThemeToggle />
+    </div>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

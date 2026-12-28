@@ -14,100 +14,44 @@
 @inject IJSRuntime JSRuntime
 @inject IApplicationService ApplicationService
 
-@if (isAuthenticated)
+@if (isAuthenticated && !isLoading)
 {
-    <div class="dashboard-container">
-        <div class="dashboard-content">
-            <div class="admin-header">
-                <h1 class="admin-title">
-                    <svg class="admin-icon-sm" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                    </svg>
-                    @LocalizationService.GetString("Dashboard")
-                </h1>
+    <div class="layout">
+        <header class="topbar">
+            <button type="button" class="btn icon ghost" data-menu-toggle aria-expanded="false" aria-controls="sidebar"
+                    aria-label="@LocalizationService.GetString("Menu")" title="@LocalizationService.GetString("Menu")">
+                <Icon Name="menu" />
+            </button>
+            <span class="brand">@ApplicationService.ApplicationName</span>
+        </header>
+        <div class="menu-backdrop" aria-hidden="true"></div>
+
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <span class="brand-logo" aria-hidden="true"><Icon Name="shield-half" /></span>
+                <span>@ApplicationService.ApplicationName<small>@currentUser?.UserName</small></span>
             </div>
-
-            <!-- Tab Navigation -->
-            <div class="admin-tabs">
-                <!-- Profile tab - visible to all authenticated users -->
-                <button class="tab-button @(activeTab == "profile" ? "active" : "")" @onclick="@(() => SetActiveTab("profile"))">
-                    <svg class="tab-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="12" cy="7" r="4"/>
-                    </svg>
-                    @LocalizationService.GetString("Profile")
-                </button>
-
-                @if (isAdmin)
+            <nav class="nav" aria-label="@LocalizationService.GetString("Menu")">
+                @foreach (var (tab, icon, label, startsGroup) in Sections)
                 {
-                    <!-- Admin-only tabs -->
-                    <button class="tab-button @(activeTab == "users" ? "active" : "")" @onclick="@(() => SetActiveTab("users"))">
-                        <svg class="tab-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                        @LocalizationService.GetString("UserManagement")
-                    </button>
-                    
-                    <button class="tab-button @(activeTab == "ips" ? "active" : "")" @onclick="@(() => SetActiveTab("ips"))">
-                        <svg class="tab-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-                            <line x1="8" y1="21" x2="16" y2="21"/>
-                            <line x1="12" y1="17" x2="12" y2="21"/>
-                        </svg>
-                        @LocalizationService.GetString("IpManagement")
-                    </button>
-
-                    <button class="tab-button @(activeTab == "tokens" ? "active" : "")" @onclick="@(() => SetActiveTab("tokens"))">
-                        <svg class="tab-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
-                            <line x1="1" y1="10" x2="23" y2="10"/>
-                        </svg>
-                        @LocalizationService.GetString("TokenManagement")
-                    </button>
-
-                    <button class="tab-button @(activeTab == "oauth" ? "active" : "")" @onclick="@(() => SetActiveTab("oauth"))">
-                        <svg class="tab-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                            <polyline points="14,2 14,8 20,8"/>
-                            <line x1="16" y1="13" x2="8" y2="13"/>
-                            <line x1="16" y1="17" x2="8" y2="17"/>
-                            <polyline points="10,9 9,9 8,9"/>
-                        </svg>
-                        @LocalizationService.GetString("OAuthClients")
-                    </button>
-
-                    <button class="tab-button @(activeTab == "metrics" ? "active" : "")" @onclick="@(() => SetActiveTab("metrics"))">
-                        <svg class="tab-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="18" y1="20" x2="18" y2="10" />
-                            <line x1="12" y1="20" x2="12" y2="4" />
-                            <line x1="6" y1="20" x2="6" y2="14" />
-                        </svg>
-                        @LocalizationService.GetString("Metrics")
-                    </button>
-
-                    <button class="tab-button @(activeTab == "settings" ? "active" : "")" @onclick="@(() => SetActiveTab("settings"))">
-                        <svg class="tab-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                        </svg>
-                        @LocalizationService.GetString("ApplicationSettings")
-                    </button>
-
-                    <button class="tab-button @(activeTab == "logs" ? "active" : "")" @onclick="@(() => SetActiveTab("logs"))">
-                        <svg class="tab-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3" />
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                        </svg>
-                        @LocalizationService.GetString("Logs")
-                    </button>
+                    @if (tab == "profile" || isAdmin)
+                    {
+                        @if (startsGroup)
+                        {
+                            <div class="nav-sep" role="separator"></div>
+                        }
+                        <a href="dashboard?tab=@tab" aria-current="@(activeTab == tab ? "page" : null)"><Icon Name="@icon" />@LocalizationService.GetString(label)</a>
+                    }
                 }
+            </nav>
+            <div class="sidebar-foot">
+                <LanguageSelector />
+                <ThemeToggle />
+                <a class="btn" href="@Authorization.Local.LocalAuth.LogoutUri"><Icon Name="log-out" />@LocalizationService.GetString("Logout")</a>
             </div>
+        </aside>
 
-            <!-- Tab Content with Lazy Loading -->
+        <main class="main" id="main">
             @if (activeTab == "profile")
             {
                 <ProfileTab CurrentUser="currentUser" IsLoading="false" OnDataChanged="RefreshCurrentTabData" />
@@ -140,23 +84,33 @@
             {
                 <LogsTab IsLoading="false" OnDataChanged="RefreshCurrentTabData" />
             }
-        </div>
-    </div>
-}
-else if (isLoading)
-{
-    <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh;">
-        <div style="color: #6b7280;">@LocalizationService.GetString("Loading")</div>
+        </main>
     </div>
 }
 else
 {
-    <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh;">
-        <div style="color: #6b7280;">@LocalizationService.GetString("RedirectingToLogin")</div>
-    </div>
+    <main class="auth" id="main">
+        <p class="row" role="status"><span class="spinner" aria-hidden="true"></span>@LocalizationService.GetString("Loading")</p>
+    </main>
 }
 
 @code {
+    /// <summary>Section to open (dashboard?tab=users), so that a section has its own address.</summary>
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? Tab { get; set; }
+
+    private static readonly (string Tab, string Icon, string Label, bool StartsGroup)[] Sections =
+    [
+        ("profile", "user", "Profile", false),
+        ("users", "users", "UserManagement", true),
+        ("ips", "network", "IpManagement", false),
+        ("tokens", "ticket", "TokenManagement", false),
+        ("oauth", "key-round", "OAuthClients", false),
+        ("metrics", "activity", "Metrics", true),
+        ("settings", "settings", "ApplicationSettings", false),
+        ("logs", "scroll-text", "Logs", false)
+    ];
+
     private bool isLoading = true;
     private bool isAuthenticated = false;
     private bool isAdmin = false;
@@ -210,11 +164,22 @@ else
         }
     }
 
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!isLoading && !string.IsNullOrEmpty(Tab) && Tab != activeTab)
+        {
+            await SetActiveTab(Tab);
+        }
+    }
+
     private async Task LoadActiveTabFromStorage()
     {
         try
         {
-            var savedTab = await JSRuntime.InvokeAsync<string>("localStorage.getItem", ADMIN_TAB_STORAGE_KEY);
+            // The address wins over the last used section
+            var savedTab = string.IsNullOrEmpty(Tab)
+                ? await JSRuntime.InvokeAsync<string>("localStorage.getItem", ADMIN_TAB_STORAGE_KEY)
+                : Tab;
             
             if (!string.IsNullOrEmpty(savedTab) && validTabs.Contains(savedTab))
             {

@@ -1,0 +1,197 @@
+/*!
+ * Společný design systém – tokeny  v1.3.2
+ * Zdroj: D:\PersonalProjects\DesignSystem (needitovat kopii v aplikaci, změny dělat tady a zkopírovat).
+ *
+ * Dvě vrstvy:
+ *   --palette-*   primitivy (konkrétní barvy). Mění je jen téma aplikace, komponenty je NEPOUŽÍVAJÍ.
+ *   --color-*, --font-*, --space-*, --radius-*, --shadow-*, --motion-*   sémantické tokeny pro komponenty.
+ *
+ * Tmavý režim: automaticky podle systému, nebo vynuceně atributem <html data-theme="light|dark">.
+ * Barvy jsou záměrně v hex (ne light-dark()/oklch): čte je i JS (canvas, grafy, three.js), který moderní zápisy neumí.
+ * Téma aplikace přepisuje tokeny STEJNÝMI selektory jako tento soubor (viz themes/README v repu).
+ */
+@layer reset, tokens, base, components, utilities;
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* ---- Primitivy: neutrální (slate) ---- */
+    --palette-neutral-0: #ffffff;
+    --palette-neutral-50: #f6f7f9;
+    --palette-neutral-100: #eef1f4;
+    --palette-neutral-200: #e1e5eb;
+    --palette-neutral-300: #c5ccd6;
+    --palette-neutral-500: #8a94a3;
+    --palette-neutral-600: #5b6676;
+    --palette-neutral-900: #1b2430;
+
+    /* ---- Primitivy: akcent (výchozí modrá; téma aplikace smí změnit) ---- */
+    --palette-accent-50: #eef3fe;
+    --palette-accent-100: #dfe8fd;
+    --palette-accent-600: #2563eb;
+    --palette-accent-700: #1d4ed8;
+    --palette-accent-300-dark: #7aa2ff;
+    --palette-accent-200-dark: #a9c2ff;
+    --palette-accent-900-dark: #1c2a47;
+
+    /* ---- Plochy a text ---- */
+    --color-bg: var(--palette-neutral-50);
+    --color-surface: var(--palette-neutral-0);
+    --color-surface-sunken: var(--palette-neutral-100);
+    --color-surface-overlay: var(--palette-neutral-0);
+    --color-border: var(--palette-neutral-200);
+    --color-border-strong: var(--palette-neutral-300);
+    /* Okraj ovládacích prvků – WCAG 1.4.11 vyžaduje kontrast 3 : 1 vůči ploše */
+    --color-control-border: var(--palette-neutral-500);
+    --color-text: var(--palette-neutral-900);
+    --color-text-muted: var(--palette-neutral-600);
+    --color-backdrop: rgb(10 14 20 / 0.5);
+
+    /* ---- Akcent ---- */
+    --color-accent: var(--palette-accent-600);
+    --color-accent-hover: var(--palette-accent-700);
+    --color-accent-soft: var(--palette-accent-50);
+    --color-accent-soft-hover: var(--palette-accent-100);
+    --color-on-accent: #ffffff;
+    --color-link: var(--palette-accent-600);
+    --color-focus-ring: var(--palette-accent-600);
+
+    /* ---- Stavy (text na -soft má kontrast ≥ 4,5 : 1) ---- */
+    --color-ok: #15803d;
+    --color-ok-soft: #e3f4e8;
+    --color-warn: #92400e;
+    --color-warn-soft: #fdf3d8;
+    --color-warn-accent: #d97706; /* jen grafika (pruhy, ikony), ne text */
+    --color-err: #b91c1c;
+    --color-err-soft: #fbe5e5;
+    --color-info: var(--color-accent);
+    --color-info-soft: var(--color-accent-soft);
+
+    /* ---- Typografie (rem → respektuje velikost písma v prohlížeči) ---- */
+    --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", SFMono-Regular, Consolas, monospace;
+    --font-size-xs: 0.75rem;     /* 12 – štítky, patičky */
+    --font-size-sm: 0.8125rem;   /* 13 – sekundární text */
+    --font-size-md: 0.9375rem;   /* 15 – text aplikace */
+    --font-size-lg: 1.0625rem;   /* 17 – h3, výraznější text */
+    --font-size-xl: 1.25rem;     /* 20 – h2 */
+    --font-size-2xl: 1.5rem;     /* 24 – h1 stránky */
+    --font-size-3xl: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); /* čísla v dlaždicích, hero */
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.55;
+    --letter-spacing-caps: 0.05em;
+
+    /* ---- Rozměry ---- */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-7: 2rem;
+    --space-8: 2.5rem;
+    --space-9: 3rem;
+    --radius-sm: 0.375rem;   /* štítky, malé prvky */
+    --radius-md: 0.5rem;     /* tlačítka, pole */
+    --radius-lg: 0.75rem;    /* karty */
+    --radius-xl: 1rem;       /* dialogy */
+    --radius-pill: 999px;
+    --control-height: 2.25rem;
+    --control-height-sm: 1.75rem;
+    /* Položka bočního menu – s myší nižší, aby se delší menu vešlo bez posouvání (WCAG 2.5.8: aspoň 24 px). */
+    --nav-item-height: 2rem;
+    --icon-size: 1.125rem;
+    --icon-stroke: 2;
+    --sidebar-width: 15rem;
+    --layout-max-width: 80rem;
+
+    /* ---- Stíny ---- */
+    --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
+    --shadow-md: 0 4px 12px rgb(16 24 40 / 0.08), 0 1px 3px rgb(16 24 40 / 0.06);
+    --shadow-lg: 0 16px 40px rgb(16 24 40 / 0.18);
+
+    /* ---- Pohyb ---- */
+    --motion-fast: 120ms;
+    --motion-normal: 200ms;
+    --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Dotykové displeje: cíle alespoň 44 px (WCAG 2.5.5) */
+  @media (pointer: coarse) {
+    :root {
+      --control-height: 2.75rem;
+      --control-height-sm: 2.25rem;
+      --nav-item-height: 2.75rem;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --color-bg: #101419;
+      --color-surface: #181d25;
+      --color-surface-sunken: #1f252f;
+      --color-surface-overlay: #1d232c;
+      --color-border: #2b3440;
+      --color-border-strong: #3a4554;
+      --color-control-border: #6b7788;
+      --color-text: #e6eaf0;
+      --color-text-muted: #9aa5b5;
+      --color-backdrop: rgb(0 0 0 / 0.6);
+      --color-accent: var(--palette-accent-300-dark);
+      --color-accent-hover: var(--palette-accent-200-dark);
+      --color-accent-soft: var(--palette-accent-900-dark);
+      --color-accent-soft-hover: #24365c;
+      --color-on-accent: #0b1220;
+      --color-link: var(--palette-accent-300-dark);
+      --color-focus-ring: var(--palette-accent-300-dark);
+      --color-ok: #4ade80;
+      --color-ok-soft: #16301f;
+      --color-warn: #fbbf24;
+      --color-warn-soft: #3a2e12;
+      --color-warn-accent: #fbbf24;
+      --color-err: #f87171;
+      --color-err-soft: #3d1c1c;
+      --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+      --shadow-md: 0 4px 12px rgb(0 0 0 / 0.4);
+      --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+    }
+  }
+
+  /* Tmavý režim zvolený uživatelem – stejné hodnoty jako výše (udržovat shodně!) */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-bg: #101419;
+    --color-surface: #181d25;
+    --color-surface-sunken: #1f252f;
+    --color-surface-overlay: #1d232c;
+    --color-border: #2b3440;
+    --color-border-strong: #3a4554;
+    --color-control-border: #6b7788;
+    --color-text: #e6eaf0;
+    --color-text-muted: #9aa5b5;
+    --color-backdrop: rgb(0 0 0 / 0.6);
+    --color-accent: var(--palette-accent-300-dark);
+    --color-accent-hover: var(--palette-accent-200-dark);
+    --color-accent-soft: var(--palette-accent-900-dark);
+    --color-accent-soft-hover: #24365c;
+    --color-on-accent: #0b1220;
+    --color-link: var(--palette-accent-300-dark);
+    --color-focus-ring: var(--palette-accent-300-dark);
+    --color-ok: #4ade80;
+    --color-ok-soft: #16301f;
+    --color-warn: #fbbf24;
+    --color-warn-soft: #3a2e12;
+    --color-warn-accent: #fbbf24;
+    --color-err: #f87171;
+    --color-err-soft: #3d1c1c;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 12px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+  }
+}

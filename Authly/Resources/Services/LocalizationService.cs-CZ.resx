@@ -1158,4 +1158,49 @@
   <data name="Of" xml:space="preserve">
     <value>z</value>
   </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Jazyk</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Vzhled</value>
+  </data>
+  <data name="ThemeAuto" xml:space="preserve">
+    <value>Podle systému</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Světlý</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Tmavý</value>
+  </data>
+  <data name="AutoRefresh" xml:space="preserve">
+    <value>Obnovovat automaticky</value>
+  </data>
+  <data name="PageNotFound" xml:space="preserve">
+    <value>Stránka nenalezena</value>
+  </data>
+  <data name="PageNotFoundDescription" xml:space="preserve">
+    <value>Na této adrese nic není.</value>
+  </data>
+  <data name="RequestId" xml:space="preserve">
+    <value>ID požadavku</value>
+  </data>
+  <data name="BackToHome" xml:space="preserve">
+    <value>Zpět na úvod</value>
+  </data>
+  <data name="FirstPage" xml:space="preserve">
+    <value>První stránka</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Předchozí stránka</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Další stránka</value>
+  </data>
+  <data name="LastPage" xml:space="preserve">
+    <value>Poslední stránka</value>
+  </data>
 </root>

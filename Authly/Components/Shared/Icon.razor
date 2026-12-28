@@ -1,0 +1,17 @@
+@* Společný design systém – ikona Lucide ze SVG sprite (wwwroot/icons.svg, soubor sprite.svg z balíčku lucide-static).
+   Dekorativní:  <Icon Name="plus" />
+   Samostatná (nese význam): <Icon Name="triangle-alert" Label="Upozornění" />
+   Tlačítko jen s ikonou má aria-label na tlačítku, ne na ikoně. *@
+
+<svg class="icon @Class" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+     stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+     aria-hidden="@(Label is null ? "true" : null)" role="@(Label is null ? null : "img")" aria-label="@Label">
+    <use href="@($"{Sprite}#{Name}")" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string Sprite { get; set; } = "icons.svg";
+}

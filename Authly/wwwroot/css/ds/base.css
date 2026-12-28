@@ -1,0 +1,381 @@
+/*!
+ * Společný design systém – základ a komponenty  v1.3.2
+ * Načítat PO tokens.css. Vše je v cascade layers, takže CSS aplikace (bez @layer) má vždy přednost
+ * a nemusí bojovat se specificitou ani !important.
+ */
+@layer reset, tokens, base, components, utilities;
+
+/* =============================== reset =============================== */
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body, h1, h2, h3, h4, p, figure, blockquote, dl, dd { margin: 0; }
+  img, video, canvas { display: block; max-width: 100%; }
+  /* SVG zůstává inline, aby ikona v textu („zobrazit →“) nezalomila řádek */
+  svg { flex: none; vertical-align: -0.2em; }
+  input, button, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+  table { border-collapse: collapse; }
+  [hidden] { display: none !important; }
+}
+
+/* =============================== base =============================== */
+@layer base {
+  html { height: 100%; scrollbar-gutter: stable; }
+  body {
+    min-height: 100%;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-normal);
+    font-feature-settings: "cv11", "ss01"; /* Inter: jednoznačné 1/l/I */
+    -webkit-font-smoothing: antialiased;
+    accent-color: var(--color-accent);
+  }
+  h1, h2, h3, h4 { line-height: var(--line-height-tight); font-weight: var(--font-weight-semibold); text-wrap: balance; }
+  h1 { font-size: var(--font-size-2xl); letter-spacing: -0.01em; }
+  h2 { font-size: var(--font-size-xl); }
+  h3 { font-size: var(--font-size-lg); }
+  p, li, dd { text-wrap: pretty; }
+  a { color: var(--color-link); text-decoration: none; text-underline-offset: 0.2em; }
+  a:hover { text-decoration: underline; }
+  code, pre, kbd, samp { font-family: var(--font-mono); font-size: 0.875em; }
+  ::selection { background: var(--color-accent-soft-hover); }
+
+  /* Viditelný fokus jen z klávesnice – jednotně pro všechny prvky */
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  [tabindex="-1"]:focus-visible { outline: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ============================ components ============================ */
+@layer components {
+
+  /* ---------- Ikony (Lucide; v Reactu lucide-react, v Blazoru SVG sprite) ---------- */
+  .icon, .btn svg, .nav a svg, .badge svg, .alert svg {
+    width: var(--icon-size); height: var(--icon-size); stroke-width: var(--icon-stroke);
+  }
+  .badge svg { width: 0.875rem; height: 0.875rem; }
+
+  /* ---------- Tlačítka ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: var(--control-height); padding: 0 var(--space-4);
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-md);
+    background: var(--color-surface); color: var(--color-text);
+    font-weight: var(--font-weight-medium); line-height: 1.2; white-space: nowrap; text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease),
+                color var(--motion-fast) var(--motion-ease);
+  }
+  .btn:hover { background: var(--color-surface-sunken); text-decoration: none; }
+  .btn:active { translate: 0 1px; }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+  .btn.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+  .btn.primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+  .btn.danger { background: var(--color-err); border-color: var(--color-err); color: #fff; }
+  :root[data-theme="dark"] .btn.danger { color: #1a0a0a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.danger { color: #1a0a0a; } }
+  .btn.danger:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; }
+  .btn.ghost:hover { background: var(--color-surface-sunken); }
+  .btn.small { min-height: var(--control-height-sm); padding: 0 var(--space-3); font-size: var(--font-size-sm); gap: var(--space-1); }
+  .btn.small svg { width: 1rem; height: 1rem; }
+  /* Tlačítko jen s ikonou – VŽDY s aria-label */
+  .btn.icon { padding: 0; width: var(--control-height); }
+  .btn.icon.small { width: var(--control-height-sm); }
+  .btn-row { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+  .btn-row.end { justify-content: flex-end; }
+
+  /* ---------- Formuláře ---------- */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea {
+    width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-3);
+    background: var(--color-surface); color: var(--color-text);
+    border: 1px solid var(--color-control-border); border-radius: var(--radius-md);
+    transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+  }
+  textarea { font-family: var(--font-mono); font-size: var(--font-size-sm); resize: vertical; field-sizing: content; min-height: 5lh; }
+  input::placeholder, textarea::placeholder { color: var(--color-text-muted); opacity: 0.8; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible,
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--color-focus-ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus-ring) 30%, transparent);
+  }
+  input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--color-err); }
+  input[type="checkbox"], input[type="radio"] { width: 1rem; height: 1rem; margin: 0; }
+  .field { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--font-size-sm); color: var(--color-text-muted); font-weight: var(--font-weight-medium); }
+  .field .hint { font-weight: var(--font-weight-regular); font-size: var(--font-size-xs); }
+  .check { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; font-size: var(--font-size-sm); }
+  .check.danger { color: var(--color-err); }
+  .check:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr)); gap: var(--space-3); }
+  .form-grid .wide { grid-column: 1 / -1; }
+
+  /* ---------- Karty a rozvržení obsahu ---------- */
+  .card {
+    background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+    padding: var(--space-4); box-shadow: var(--shadow-sm);
+  }
+  /* Karty pod sebou mají mezeru; v mřížce/flexu ji řeší gap */
+  .card + .card { margin-top: var(--space-4); }
+  :is(.grid, .split, .row, .stack, .chips) > .card + .card { margin-top: 0; }
+  .card > h2:first-child { font-size: var(--font-size-lg); margin-bottom: var(--space-3); }
+  .grid { display: grid; gap: var(--space-4); }
+  .grid-4 { grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: var(--space-4); align-items: start; }
+  @media (max-width: 70rem) { .split { grid-template-columns: minmax(0, 1fr); } }
+  .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); flex-wrap: wrap; }
+  .page-head p { margin-top: var(--space-1); color: var(--color-text-muted); }
+
+  /* Dlaždice s číslem (vzor: StatTile z MCP serverů). Samostatná komponenta – NE .card.
+     <div class="stats"><div class="stat ok"><span class="label">…</span><span class="value">12</span><span class="sub">…</span></div></div>
+     Proužek vlevo nese stav: (výchozí neutrální) / .accent / .ok / .warn / .err. */
+  .stats { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); margin-bottom: var(--space-5); }
+  .stat {
+    position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px;
+    padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 4px);
+    background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  }
+  .stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--stat-color, var(--color-border-strong)); }
+  .stat.accent { --stat-color: var(--color-accent); }
+  .stat.ok { --stat-color: var(--color-ok); }
+  .stat.warn { --stat-color: var(--color-warn-accent); }
+  .stat.err { --stat-color: var(--color-err); }
+  .stat .label { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: var(--letter-spacing-caps); }
+  .stat .value { font-size: var(--font-size-3xl); font-weight: var(--font-weight-semibold); line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin-top: var(--space-1); }
+  .stat .sub { color: var(--color-text-muted); font-size: var(--font-size-xs); margin-top: auto; padding-top: 2px; }
+  @media (max-width: 50rem) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); } .stat { padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 4px); } }
+
+  /* ---------- Štítky ---------- */
+  .badge {
+    display: inline-flex; align-items: center; gap: var(--space-1); padding: 0.0625rem var(--space-2);
+    border-radius: var(--radius-pill); border: 1px solid transparent;
+    background: var(--color-surface-sunken); color: var(--color-text-muted);
+    font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap;
+  }
+  .badge.accent, .badge.info { background: var(--color-accent-soft); color: var(--color-accent); }
+  .badge.ok { background: var(--color-ok-soft); color: var(--color-ok); }
+  .badge.warn { background: var(--color-warn-soft); color: var(--color-warn); }
+  .badge.err { background: var(--color-err-soft); color: var(--color-err); }
+  .badge.outline { background: transparent; border-color: var(--color-border-strong); }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+  /* ---------- Hlášky ---------- */
+  .alert {
+    display: flex; gap: var(--space-2); align-items: flex-start;
+    padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3);
+    border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-surface-sunken);
+  }
+  .alert.ok { background: var(--color-ok-soft); color: var(--color-ok); border-color: color-mix(in srgb, var(--color-ok) 25%, transparent); }
+  .alert.warn { background: var(--color-warn-soft); color: var(--color-warn); border-color: color-mix(in srgb, var(--color-warn) 25%, transparent); }
+  .alert.err { background: var(--color-err-soft); color: var(--color-err); border-color: color-mix(in srgb, var(--color-err) 25%, transparent); }
+  .alert.info { background: var(--color-accent-soft); color: var(--color-accent); border-color: color-mix(in srgb, var(--color-accent) 25%, transparent); }
+
+  /* ---------- Tabulky ---------- */
+  .table { width: 100%; font-variant-numeric: tabular-nums; }
+  .table th {
+    text-align: left; padding: var(--space-2); border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-muted);
+    text-transform: uppercase; letter-spacing: var(--letter-spacing-caps);
+  }
+  .table td { padding: var(--space-2); border-bottom: 1px solid var(--color-border); vertical-align: top; }
+  .table tr:last-child td { border-bottom: none; }
+  .table tbody tr:hover td { background: color-mix(in srgb, var(--color-surface-sunken) 60%, transparent); }
+  /* Široká tabulka se posouvá uvnitř obalu, ne celá stránka.
+     position: relative → absolutně umístěné potomky (např. .sr-only popisky v buňkách) obal ořízne;
+     bez toho z něj „utečou“ a roztáhnou celou stránku do strany. */
+  .table-wrap { overflow-x: auto; position: relative; }
+
+  /* ---------- Záložky a přepínač (segmented control) ---------- */
+  .tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--color-border); margin-bottom: var(--space-4); overflow-x: auto; }
+  .tabs button {
+    background: none; border: none; padding: var(--space-2) var(--space-3); margin-bottom: -1px; white-space: nowrap;
+    color: var(--color-text-muted); border-bottom: 2px solid transparent; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  }
+  .tabs button:hover { color: var(--color-text); }
+  .tabs button.active, .tabs button[aria-selected="true"] { color: var(--color-accent); border-bottom-color: var(--color-accent); font-weight: var(--font-weight-semibold); }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--color-surface-sunken); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+  .seg button {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+    border: none; background: transparent; color: var(--color-text-muted);
+    font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm);
+  }
+  .seg button svg { width: 0.875rem; height: 0.875rem; }
+  .seg button:hover { color: var(--color-text); }
+  .seg button.active, .seg button[aria-checked="true"], .seg button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-sm); }
+
+  /* ---------- Dialog: nativní <dialog class="modal"> + showModal() ---------- */
+  dialog.modal {
+    width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0;
+    border: 1px solid var(--color-border); border-radius: var(--radius-xl);
+    background: var(--color-surface-overlay); color: var(--color-text); box-shadow: var(--shadow-lg);
+    opacity: 1; scale: 1;
+    transition: opacity var(--motion-normal) var(--motion-ease), scale var(--motion-normal) var(--motion-ease),
+                overlay var(--motion-normal) allow-discrete, display var(--motion-normal) allow-discrete;
+  }
+  dialog.modal.wide { width: min(40rem, calc(100vw - 2rem)); }
+  dialog.modal:not([open]) { opacity: 0; scale: 0.97; }
+  @starting-style { dialog.modal[open] { opacity: 0; scale: 0.97; } }
+  dialog.modal::backdrop { background: var(--color-backdrop); backdrop-filter: blur(2px); }
+  .modal-body { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
+  .modal-body > h2 { font-size: var(--font-size-lg); }
+  .modal-body > .btn-row:last-child { margin-top: var(--space-2); }
+
+  /* ---------- Toast (oznámení dole uprostřed) ---------- */
+  .toast {
+    position: fixed; z-index: 60; left: 50%; translate: -50% 0; bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    width: max-content; max-width: calc(100vw - 2rem);
+    background: var(--color-surface-overlay); color: var(--color-text); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); font-size: var(--font-size-sm);
+  }
+
+  /* ---------- Načítání a prázdné stavy ---------- */
+  .spinner {
+    display: inline-block; width: 1em; height: 1em; flex: none;
+    border: 2px solid var(--color-border-strong); border-top-color: var(--color-accent); border-radius: 50%;
+    animation: ds-spin 0.8s linear infinite;
+  }
+  @keyframes ds-spin { to { rotate: 360deg; } }
+  .skeleton { background: linear-gradient(90deg, var(--color-surface-sunken), var(--color-border), var(--color-surface-sunken)); background-size: 200% 100%; animation: ds-shimmer 1.4s ease infinite; border-radius: var(--radius-sm); }
+  @keyframes ds-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  .empty { color: var(--color-text-muted); padding: var(--space-6); text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+
+  /* ---------- Klíč–hodnota ---------- */
+  .kv { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-1) var(--space-3); font-size: var(--font-size-sm); }
+  .kv dt { color: var(--color-text-muted); }
+  .kv dd { min-width: 0; overflow-wrap: anywhere; }
+
+  /* ---------- Aplikační rám: postranní panel + obsah, na mobilu vysouvací ---------- */
+  .layout { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100dvh; }
+  .sidebar {
+    position: sticky; top: 0; height: 100dvh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-3);
+    background: var(--color-surface); border-right: 1px solid var(--color-border);
+  }
+  .brand { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-2) var(--space-3); font-weight: var(--font-weight-bold); }
+  .brand-logo { width: 2rem; height: 2rem; border-radius: var(--radius-md); }
+  .brand small { display: block; font-weight: var(--font-weight-regular); color: var(--color-text-muted); font-size: var(--font-size-xs); }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav a {
+    display: flex; align-items: center; gap: var(--space-3); min-height: var(--nav-item-height); padding: 0 var(--space-3);
+    border-radius: var(--radius-md); color: var(--color-text-muted); font-weight: var(--font-weight-medium);
+    transition: background-color var(--motion-fast), color var(--motion-fast);
+  }
+  .nav a svg { opacity: 0.85; }
+  .nav a:hover { background: var(--color-surface-sunken); color: var(--color-text); text-decoration: none; }
+  .nav a.active, .nav a[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-accent); }
+  .nav a.active svg, .nav a[aria-current="page"] svg { opacity: 1; }
+  .nav-sep { height: 1px; background: var(--color-border); margin: var(--space-2) var(--space-1); }
+  /* Skupiny v menu: <div class="nav-group" role="group" aria-labelledby="…"><div class="nav-heading" id="…">Název</div> odkazy… </div> */
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-group + .nav-group { margin-top: var(--space-2); }
+  .nav-heading {
+    padding: 0 var(--space-3) 2px; color: var(--color-text-muted); font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: var(--letter-spacing-caps);
+  }
+  /* Sbalitelná skupina: nadpis je <button class="nav-heading" aria-expanded aria-controls> se šipkou (svg) vpravo. */
+  button.nav-heading {
+    display: flex; align-items: center; justify-content: space-between; inline-size: 100%;
+    min-block-size: 1.75rem; padding-block: 0; margin: 0; border: 0; border-radius: var(--radius-sm);
+    background: none; cursor: pointer; text-align: start; font-family: inherit;
+  }
+  button.nav-heading:hover { color: var(--color-text); background: var(--color-surface-sunken); }
+  button.nav-heading svg { inline-size: 0.875rem; block-size: 0.875rem; transition: rotate var(--motion-fast); }
+  button.nav-heading[aria-expanded="false"] svg { rotate: -90deg; }
+  @media (prefers-reduced-motion: reduce) { button.nav-heading svg { transition: none; } }
+  .main { padding: var(--space-6) var(--space-7); min-width: 0; }
+  .topbar, .menu-backdrop { display: none; }
+
+  @media (max-width: 50rem) {
+    .layout { display: block; }
+    .topbar {
+      display: flex; align-items: center; gap: var(--space-3); position: sticky; top: 0; z-index: 30;
+      padding: env(safe-area-inset-top) var(--space-3) 0; min-height: calc(3.25rem + env(safe-area-inset-top));
+      background: color-mix(in srgb, var(--color-surface) 85%, transparent); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .topbar .brand-logo { width: 1.75rem; height: 1.75rem; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 40; width: min(18rem, 85vw); height: auto;
+      box-shadow: var(--shadow-lg);
+      /* Zavřené menu je mimo obrazovku A ZÁROVEŇ visibility:hidden → nedostane se do něj Tab ani čtečka */
+      translate: -100% 0; visibility: hidden;
+      transition: translate var(--motion-normal) var(--motion-ease), visibility 0s linear var(--motion-normal);
+    }
+    .menu-open .sidebar { translate: 0 0; visibility: visible; transition: translate var(--motion-normal) var(--motion-ease); }
+    .menu-backdrop { display: block; position: fixed; inset: 0; z-index: 35; background: var(--color-backdrop); }
+    .main { padding: var(--space-4); }
+    .page-head { margin-bottom: var(--space-4); gap: var(--space-3); }
+    h1 { font-size: var(--font-size-xl); }
+    /* iOS při fokusu do pole menším než 16 px přibližuje stránku */
+    input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 1rem; }
+    .card { padding: var(--space-3); }
+    .table { display: block; overflow-x: auto; position: relative; }
+
+    /* Skládaná tabulka: na úzkém displeji je každý řádek kartička a buňka má popisek ze svého data-label.
+       Hodí se pro seznamy, kde se tabulka špatně posouvá (slovník, projekty, klíče). */
+    .table.table-stack { display: block; overflow: visible; }
+    .table-stack thead {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .table-stack, .table-stack tbody, .table-stack tr { display: block; }
+    .table-stack tr {
+      border: 1px solid var(--color-border); border-radius: var(--radius-md);
+      padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3);
+    }
+    .table-stack tr:last-child { margin-bottom: 0; }
+    /* Popisek plave ve sloupci vlevo pevné šířky (záporný okraj do odsazení); flow-root započítá jeho výšku, takže
+       víceřádkový popisek nepřekryje další řádek a obsah buňky (i víc prvků) zůstává jedním blokem vpravo. */
+    .table-stack td {
+      display: flow-root; padding: var(--space-1) 0 var(--space-1) 7.5rem;
+      border-bottom: none; overflow-wrap: anywhere;
+    }
+    .table-stack td::before {
+      content: attr(data-label); float: left; inline-size: 7rem; margin-inline-start: -7.5rem; padding-top: 0.15em;
+      overflow-wrap: normal; white-space: normal; hyphens: auto;
+      color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold);
+      text-transform: uppercase; letter-spacing: var(--letter-spacing-caps);
+    }
+    .table-stack td:not([data-label]) { padding-inline-start: 0; }
+    .table-stack td:not([data-label])::before { content: none; }
+    .table-stack td.btn-row:not([data-label]) { display: flex; padding-top: var(--space-2); }
+    .table-stack td:empty { display: none; }
+    .table-stack tbody tr:hover td { background: none; }
+  }
+}
+
+/* ============================= utilities ============================= */
+@layer utilities {
+  .muted { color: var(--color-text-muted); }
+  .small { font-size: var(--font-size-sm); }
+  .xsmall { font-size: var(--font-size-xs); }
+  .mono { font-family: var(--font-mono); font-size: 0.875em; }
+  .nowrap { white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; }
+  .stack { display: flex; flex-direction: column; gap: var(--space-3); }
+  .row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .mt-2 { margin-top: var(--space-2); }
+  .mt-3 { margin-top: var(--space-3); }
+  .mt-4 { margin-top: var(--space-4); }
+  /* inset-inline-start: 0 – skrytý text se neumisťuje na své „přirozené“ místo, takže ani v široké
+     tabulce nebo posuvném panelu nezvětší šířku stránky. */
+  .sr-only {
+    position: absolute; inset-inline-start: 0; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}

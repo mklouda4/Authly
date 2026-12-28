@@ -13,6 +13,10 @@
     protected bool isLocalLoading = false;
     protected bool hasLoadedData = false;
 
+    protected bool Busy => IsLoading || isLocalLoading;
+
+    protected string L(string key) => LocalizationService.GetString(key);
+
     protected string FormatDateTime(DateTime dateTime)
     {
         var culture = LocalizationService.GetCurrentCulture();

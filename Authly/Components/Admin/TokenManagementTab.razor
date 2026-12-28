@@ -1,210 +1,115 @@
-@using Authly.Services
+﻿@using Authly.Services
 @using Authly.Models
 @inherits BaseAdminTab
 @inject ITokenService TokenService
 @inject IApplicationLogger Logger
 @inject IJSRuntime JSRuntime
 
-<div class="admin-section">
-    <div class="section-header">
-        <h2 class="section-title">@LocalizationService.GetString("AllTokens")</h2>
-        <button class="btn btn-primary" @onclick="ShowCreateTokenDialog" disabled="@(IsLoading || isLocalLoading)">
-            <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="12" y1="5" x2="12" y2="19"/>
-                <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            @LocalizationService.GetString("CreateNewToken")
-        </button>
-    </div>
-    
-    @if (isLocalLoading)
-    {
-        <div class="loading-state">
-            <div class="loading-spinner"></div>
-            <p>@LocalizationService.GetString("Loading")</p>
-        </div>
-    }
-    else if (Tokens.Any())
-    {
-        <div class="admin-table">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>@LocalizationService.GetString("TokenName")</th>
-                        <th>@LocalizationService.GetString("Username")</th>
-                        <th>@LocalizationService.GetString("TokenCreated")</th>
-                        <th>@LocalizationService.GetString("TokenLastUsed")</th>
-                        <th>@LocalizationService.GetString("TokenExpires")</th>
-                        <th>@LocalizationService.GetString("Status")</th>
-                        <th>@LocalizationService.GetString("Actions")</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var token in Tokens)
-                    {
-                        var user = Users.FirstOrDefault(u => u.Id == token.UserId);
-                        <tr class="@(token.IsValid ? "" : "revoked-row")">
-                            <td class="token-name-cell" data-label="@LocalizationService.GetString("TokenName")">@token.Name</td>
-                            <td data-label="@LocalizationService.GetString("Username")">@(user?.UserName ?? "Unknown")</td>
-                            <td data-label="@LocalizationService.GetString("TokenCreated")">@FormatDateTime(token.CreatedUtc)</td>
-                            <td data-label="@LocalizationService.GetString("TokenLastUsed")">
-                                @if (token.LastUsedUtc.HasValue)
-                                {
-                                    @FormatDateTime(token.LastUsedUtc.Value)
-                                }
-                                else
-                                {
-                                    <span class="text-muted">@LocalizationService.GetString("Never")</span>
-                                }
-                            </td>
-                            <td data-label="@LocalizationService.GetString("TokenExpires")">
-                                @if (token.ExpiresUtc.HasValue)
-                                {
-                                    @FormatDateTime(token.ExpiresUtc.Value)
-                                }
-                                else
-                                {
-                                    <span class="text-muted">@LocalizationService.GetString("Never")</span>
-                                }
-                            </td>
-                            <td data-label="@LocalizationService.GetString("Status")">
-                                @if (token.IsValid)
-                                {
-                                    <span class="status-badge token-active">@LocalizationService.GetString("TokenActive")</span>
-                                }
-                                else
-                                {
-                                    <span class="status-badge token-revoked">@LocalizationService.GetString("TokenRevoked")</span>
-                                }
-                            </td>
-                            <td data-label="@LocalizationService.GetString("Actions")">
-                                <div class="action-buttons">
-                                    @if (token.IsValid)
-                                    {
-                                        <button class="btn btn-admin-action btn-danger" @onclick="() => RevokeToken(token.Id)" disabled="@(IsLoading || isLocalLoading)" title="@LocalizationService.GetString("RevokeToken")">
-                                            <svg class="btn-icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <circle cx="12" cy="12" r="10"/>
-                                                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-                                            </svg>
-                                            @LocalizationService.GetString("RevokeToken")
-                                        </button>
-                                    }
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-    else if (hasLoadedData)
-    {
-        <div class="empty-state">
-            <p>@LocalizationService.GetString("NoTokensFound")</p>
-        </div>
-    }
+<div class="page-head">
+    <h1 tabindex="-1">@L("TokenManagement")</h1>
+    <button type="button" class="btn primary" @onclick="ShowCreateTokenDialog" disabled="@Busy"><Icon Name="plus" />@L("CreateNewToken")</button>
 </div>
 
-<!-- Create Token Modal -->
+@if (Tokens.Any())
+{
+    <div class="card list">
+        <table class="table table-stack">
+            <thead>
+                <tr>
+                    <th>@L("TokenName")</th>
+                    <th>@L("Username")</th>
+                    <th>@L("TokenCreated")</th>
+                    <th>@L("TokenLastUsed")</th>
+                    <th>@L("TokenExpires")</th>
+                    <th>@L("Status")</th>
+                    <th>@L("Actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var token in Tokens)
+                {
+                    <tr @key="token.Id" class="@(token.IsValid ? null : "off")">
+                        <td class="name" data-label="@L("TokenName")">@token.Name</td>
+                        <td data-label="@L("Username")">@(Users.FirstOrDefault(u => u.Id == token.UserId)?.UserName ?? "–")</td>
+                        <td class="date" data-label="@L("TokenCreated")">@FormatDateTime(token.CreatedUtc)</td>
+                        <td class="date" data-label="@L("TokenLastUsed")">@(token.LastUsedUtc is { } used ? FormatDateTime(used) : L("Never"))</td>
+                        <td class="date" data-label="@L("TokenExpires")">@(token.ExpiresUtc is { } expires ? FormatDateTime(expires) : L("Never"))</td>
+                        <td data-label="@L("Status")"><span class="badge @(token.IsValid ? "ok" : null)">@L(token.IsValid ? "TokenActive" : "TokenRevoked")</span></td>
+                        <td data-label="@(token.IsValid ? L("Actions") : null)">
+                            @if (token.IsValid)
+                            {
+                                <button type="button" class="btn small" @onclick="() => tokenToRevoke = token" disabled="@Busy"><Icon Name="ban" />@L("RevokeToken")</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (isLocalLoading)
+{
+    <p class="row" role="status"><span class="spinner" aria-hidden="true"></span>@L("Loading")</p>
+}
+else if (hasLoadedData)
+{
+    <div class="card empty"><Icon Name="ticket" />@L("NoTokensFound")</div>
+}
+
+@if (tokenToRevoke is { } revoked)
+{
+    <Modal Title="@($"{L("RevokeToken")}: {revoked.Name}")" OnClose="() => tokenToRevoke = null">
+        <p>@L("ConfirmRevokeToken")</p>
+        <div class="btn-row end">
+            <button type="button" class="btn" autofocus @onclick="() => tokenToRevoke = null">@L("Cancel")</button>
+            <button type="button" class="btn danger" @onclick="async () => { tokenToRevoke = null; await RevokeToken(revoked.Id); }">@L("RevokeToken")</button>
+        </div>
+    </Modal>
+}
+
 @if (showCreateTokenDialog)
 {
-    <div class="modal-overlay" @onclick="HideCreateTokenDialog">
-        <div class="modal-dialog" @onclick:stopPropagation="true">
-            <div class="modal-header">
-                <h3>@LocalizationService.GetString("CreateNewToken")</h3>
-                <button class="modal-close" @onclick="HideCreateTokenDialog">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="6" x2="6" y2="18"/>
-                        <line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                </button>
+    <Modal Title="@L(createdToken is null ? "CreateNewToken" : "TokenCreatedSuccessfully")" OnClose="HideCreateTokenDialog">
+        @if (createdToken is not null)
+        {
+            <div class="alert warn"><Icon Name="triangle-alert" />@L("TokenValueHint")</div>
+            <div class="field">
+                <span>@L("TokenValue")</span>
+                <SecretField Value="@createdToken.TokenValue" Label="@L("TokenValue")" />
             </div>
-            <div class="modal-body">
-                @if (createdToken != null)
-                {
-                    <div class="token-created-success">
-                        <div class="success-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <polyline points="20,6 9,17 4,12"/>
-                            </svg>
-                        </div>
-                        <h4>@LocalizationService.GetString("TokenCreatedSuccessfully")</h4>
-                        <p>@LocalizationService.GetString("TokenValueHint")</p>
-                        
-                        <div class="token-value-display">
-                            <label>@LocalizationService.GetString("TokenValue"):</label>
-                            <div class="token-value-container">
-                                <input type="text" readonly value="@createdToken.TokenValue" class="token-value-input" id="tokenValueInput" />
-                                <button class="btn btn-outline btn-sm @(tokenCopied ? "btn-success" : "")" @onclick="CopyTokenToClipboard" title="@LocalizationService.GetString("CopyToken")">
-                                    @if (tokenCopied)
-                                    {
-                                        <svg class="btn-icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <polyline points="20,6 9,17 4,12"/>
-                                        </svg>
-                                    }
-                                    else
-                                    {
-                                        <svg class="btn-icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                                        </svg>
-                                    }
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                }
-                else
-                {
-                    <form @onsubmit="CreateToken" @onsubmit:preventDefault="true">
-                        <div class="field">
-                            <label class="field-label">@LocalizationService.GetString("SelectUser")</label>
-                            <select @bind="createTokenRequest.UserId" class="form-select" required>
-                                <option value="">-- @LocalizationService.GetString("SelectUser") --</option>
-                                @foreach (var user in Users)
-                                {
-                                    <option value="@user.Id">@user.UserName (@user.FullName)</option>
-                                }
-                            </select>
-                        </div>
-
-                        <div class="field">
-                            <label class="field-label">@LocalizationService.GetString("TokenName")</label>
-                            <input @bind="createTokenRequest.Name" type="text" class="form-input" placeholder="@LocalizationService.GetString("EnterTokenName")" required />
-                        </div>
-
-                        <div class="field">
-                            <label class="field-label">@LocalizationService.GetString("TokenExpiration")</label>
-                            <input @bind="createTokenRequest.ExpiresUtc" type="datetime-local" class="form-input"
-                                   @bind:format="G" />
-                            <small class="field-hint">@LocalizationService.GetString("InfiniteExpiration")</small>
-                        </div>
-
-                        <div class="modal-actions">
-                            <button type="submit" class="btn btn-primary" disabled="@(IsLoading || isLocalLoading)">
-                                @if (IsLoading || isLocalLoading)
-                                {
-                                    <span class="loading-spinner"></span>
-                                }
-                                @LocalizationService.GetString("CreateToken")
-                            </button>
-                            <button type="button" class="btn btn-outline" @onclick="HideCreateTokenDialog">
-                                @LocalizationService.GetString("Cancel")
-                            </button>
-                        </div>
-                    </form>
-                }
+            <div class="btn-row end">
+                <button type="button" class="btn primary" @onclick="HideCreateTokenDialog">@L("Close")</button>
             </div>
-            @if (createdToken != null)
-            {
-                <div class="modal-footer">
-                    <button class="btn btn-primary" @onclick="HideCreateTokenDialog">
-                        @LocalizationService.GetString("Close")
-                    </button>
+        }
+        else
+        {
+            <form @onsubmit="CreateToken" @onsubmit:preventDefault="true">
+                <label class="field">
+                    @L("SelectUser")
+                    <select @bind="createTokenRequest.UserId" required>
+                        <option value="">–</option>
+                        @foreach (var user in Users)
+                        {
+                            <option value="@user.Id">@user.UserName (@user.FullName)</option>
+                        }
+                    </select>
+                </label>
+                <label class="field">
+                    @L("TokenName")
+                    <input @bind="createTokenRequest.Name" type="text" placeholder="@L("EnterTokenName")" required />
+                </label>
+                <label class="field">
+                    @L("TokenExpiration")
+                    <input @bind="createTokenRequest.ExpiresUtc" type="datetime-local" />
+                    <span class="hint">@L("InfiniteExpiration")</span>
+                </label>
+                <div class="btn-row end">
+                    <button type="button" class="btn" @onclick="HideCreateTokenDialog">@L("Cancel")</button>
+                    <button type="submit" class="btn primary" disabled="@Busy">@L("CreateToken")</button>
                 </div>
-            }
-        </div>
-    </div>
+            </form>
+        }
+    </Modal>
 }
 
 @code {
@@ -214,7 +119,7 @@
     private bool showCreateTokenDialog = false;
     private CreateTokenRequest createTokenRequest = new();
     private CreateTokenResponse? createdToken;
-    private bool tokenCopied = false;
+    private Token? tokenToRevoke;
 
     protected override async Task LoadDataAsync()
     {
@@ -244,46 +149,6 @@
         showCreateTokenDialog = false;
         createTokenRequest = new CreateTokenRequest();
         createdToken = null;
-        tokenCopied = false;
-    }
-
-    private async Task CopyTokenToClipboard()
-    {
-        try
-        {
-            if (createdToken != null)
-            {
-                var success = await JSRuntime.InvokeAsync<bool>("clipboardHelper.copyText", createdToken.TokenValue);
-                if (success)
-                {
-                    tokenCopied = true;
-                    await JSRuntime.InvokeVoidAsync("toastHelper.success", 
-                        LocalizationService.GetString("TokenCopied"), 
-                        null, 3000);
-
-                    _ = Task.Delay(2000).ContinueWith(_ => 
-                    {
-                        tokenCopied = false;
-                        InvokeAsync(StateHasChanged);
-                    });
-                }
-                else
-                {
-                    await JSRuntime.InvokeVoidAsync("toastHelper.error", 
-                        "Failed to copy token to clipboard", 
-                        null, 4000);
-                }
-                StateHasChanged();
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError("TokenManagementTab", "Error copying token to clipboard", ex);
-            await JSRuntime.InvokeVoidAsync("toastHelper.error", 
-                "Failed to copy token to clipboard", 
-                null, 4000);
-            StateHasChanged();
-        }
     }
 
     private async Task CreateToken()

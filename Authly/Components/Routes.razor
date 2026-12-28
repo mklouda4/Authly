@@ -1,12 +1,15 @@
+﻿@inject ILocalizationService LocalizationService
+
 <Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
     <NotFound>
-        <PageTitle>Not found</PageTitle>
         <LayoutView Layout="@typeof(MainLayout)">
-            <p role="alert">Sorry, there's nothing at this address.</p>
+            <AuthCard Title="@LocalizationService.GetString("PageNotFound")" Subtitle="@LocalizationService.GetString("PageNotFoundDescription")">
+                <a class="btn primary" href="/">@LocalizationService.GetString("BackToHome")</a>
+            </AuthCard>
         </LayoutView>
     </NotFound>
 </Router>

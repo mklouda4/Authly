@@ -1,4 +1,4 @@
-@using Authly.Services
+﻿@using Authly.Services
 @using Authly.Models
 @using Authly.Authorization.UserStorage
 @inject IUserStorage UserStorage
@@ -8,130 +8,76 @@
 
 @inherits BaseAdminTab
 
-<div class="admin-section">
-    <h2 class="section-title">@LocalizationService.GetString("AllUsers")</h2>
-    
-    @if (isLocalLoading)
-    {
-        <div class="loading-state">
-            <div class="loading-spinner"></div>
-            <p>@LocalizationService.GetString("Loading")</p>
-        </div>
-    }
-    else if (Users.Any())
-    {
-        <div class="admin-table">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>@LocalizationService.GetString("Username")</th>
-                        <th>@LocalizationService.GetString("FullName")</th>
-                        <th>@LocalizationService.GetString("Email")</th>
-                        <th>@LocalizationService.GetString("Administrator")</th>
-                        <th>@LocalizationService.GetString("TotpVerification")</th>
-                        <th>@LocalizationService.GetString("FailedAttempts")</th>
-                        <th>@LocalizationService.GetString("Status")</th>
-                        <th>@LocalizationService.GetString("Actions")</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var user in Users)
-                    {
-                        <tr class="@(user.IsLockedOut ? "locked-row" : "")">
-                            <td class="username-cell" data-label="@LocalizationService.GetString("Username")">@user.UserName</td>
-                            <td data-label="@LocalizationService.GetString("FullName")">@user.FullName</td>
-                            <td data-label="@LocalizationService.GetString("Email")">@user.Email</td>
-                            <td data-label="@LocalizationService.GetString("Administrator")">
-                                @if (user.Administrator)
-                                {
-                                    <span class="status-badge admin">@LocalizationService.GetString("Administrator")</span>
-                                }
-                                else
-                                {
-                                    <span class="status-badge user">@LocalizationService.GetString("StandardUser")</span>
-                                }
-                            </td>
-                            <td data-label="@LocalizationService.GetString("TotpVerification")">
-                                @if (user.HasTotp)
-                                {
-                                    <span class="status-badge totp-active">@LocalizationService.GetString("Active")</span>
-                                }
-                                else
-                                {
-                                    <span class="status-badge totp-inactive">@LocalizationService.GetString("Inactive")</span>
-                                }
-                            </td>
-                            <td data-label="@LocalizationService.GetString("FailedAttempts")">@user.FailedLoginAttempts</td>
-                            <td data-label="@LocalizationService.GetString("Status")">
+<div class="page-head">
+    <h1 tabindex="-1">@L("UserManagement")</h1>
+</div>
+
+@if (Users.Any())
+{
+    <div class="card list">
+        <table class="table table-stack">
+            <thead>
+                <tr>
+                    <th>@L("Username")</th>
+                    <th>@L("FullName")</th>
+                    <th>@L("Email")</th>
+                    <th>@L("Administrator")</th>
+                    <th>@L("TotpVerification")</th>
+                    <th>@L("FailedAttempts")</th>
+                    <th>@L("Status")</th>
+                    <th>@L("Actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Users)
+                {
+                    <tr @key="user.Id">
+                        <td class="name" data-label="@L("Username")">@user.UserName</td>
+                        <td data-label="@L("FullName")">@user.FullName</td>
+                        <td data-label="@L("Email")">@user.Email</td>
+                        <td data-label="@L("Administrator")">
+                            <span class="badge @(user.Administrator ? "accent" : null)">@L(user.Administrator ? "Administrator" : "StandardUser")</span>
+                        </td>
+                        <td data-label="@L("TotpVerification")">
+                            <span class="badge @(user.HasTotp ? "ok" : null)">@L(user.HasTotp ? "Active" : "Inactive")</span>
+                        </td>
+                        <td class="num" data-label="@L("FailedAttempts")">@user.FailedLoginAttempts</td>
+                        <td data-label="@L("Status")">
+                            <span class="badge @(user.IsLockedOut ? "err" : "ok")">@L(user.IsLockedOut ? "Locked" : "NotLocked")</span>
+                        </td>
+                        <td data-label="@L("Actions")">
+                            <div class="actions">
                                 @if (user.IsLockedOut)
                                 {
-                                    <span class="status-badge locked">@LocalizationService.GetString("Locked")</span>
+                                    <button type="button" class="btn small" @onclick="() => UnlockUser(user)" disabled="@Busy"><Icon Name="lock-open" />@L("Unlock")</button>
                                 }
                                 else
                                 {
-                                    <span class="status-badge unlocked">@LocalizationService.GetString("NotLocked")</span>
+                                    <button type="button" class="btn small" @onclick="() => LockUserPermanently(user)" disabled="@Busy" title="@L("LockPermanently")"><Icon Name="lock" />@L("Lock")</button>
                                 }
-                            </td>
-                            <td data-label="@LocalizationService.GetString("Actions")">
-                                <div class="action-buttons">
-                                    @if (user.IsLockedOut)
-                                    {
-                                        <button class="btn btn-admin-action btn-success" @onclick="() => UnlockUser(user)" disabled="@(IsLoading || isLocalLoading)" title="@LocalizationService.GetString("Unlock")">
-                                            <svg class="btn-icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                                                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                                            </svg>
-                                            @LocalizationService.GetString("Unlock")
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <button class="btn btn-admin-action btn-danger" @onclick="() => LockUserPermanently(user)" disabled="@(IsLoading || isLocalLoading)" title="@LocalizationService.GetString("LockPermanently")">
-                                            <svg class="btn-icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                                                <path d="M7 11V7a5 5 0 0 1 10 0"/>
-                                            </svg>
-                                            @LocalizationService.GetString("Lock")
-                                        </button>
-                                    }
-                                    
-                                    @if (user.Administrator && CurrentUser?.Id != user.Id)
-                                    {
-                                        <button class="btn btn-admin-action btn-warning" @onclick="() => ToggleAdminStatus(user)" disabled="@(IsLoading || isLocalLoading)" title="@LocalizationService.GetString("DemoteFromAdmin")">
-                                            <svg class="btn-icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <circle cx="12" cy="12" r="10"/>
-                                                <line x1="15" y1="9" x2="9" y2="15"/>
-                                                <line x1="9" y1="9" x2="15" y2="15"/>
-                                            </svg>
-                                            @LocalizationService.GetString("Demote")
-                                        </button>
-                                    }
-                                    else if (!user.Administrator && CurrentUser?.Id != user.Id)
-                                    {
-                                        <button class="btn btn-admin-action btn-info" @onclick="() => ToggleAdminStatus(user)" disabled="@(IsLoading || isLocalLoading)" title="@LocalizationService.GetString("PromoteToAdmin")">
-                                            <svg class="btn-icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <circle cx="12" cy="12" r="10"/>
-                                                <line x1="12" y1="8" x2="12" y2="16"/>
-                                                <line x1="8" y1="12" x2="16" y2="12"/>
-                                            </svg>
-                                            @LocalizationService.GetString("Promote")
-                                        </button>
-                                    }
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-    else if (hasLoadedData)
-    {
-        <div class="empty-state">
-            <p>@LocalizationService.GetString("NoUsersFound")</p>
-        </div>
-    }
-</div>
+                                @if (CurrentUser?.Id != user.Id)
+                                {
+                                    <button type="button" class="btn small" @onclick="() => ToggleAdminStatus(user)" disabled="@Busy"
+                                            title="@L(user.Administrator ? "DemoteFromAdmin" : "PromoteToAdmin")">
+                                        <Icon Name="@(user.Administrator ? "arrow-down" : "arrow-up")" />@L(user.Administrator ? "Demote" : "Promote")
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (isLocalLoading)
+{
+    <p class="row" role="status"><span class="spinner" aria-hidden="true"></span>@L("Loading")</p>
+}
+else if (hasLoadedData)
+{
+    <div class="card empty"><Icon Name="users" />@L("NoUsersFound")</div>
+}
 
 @code {
     [Parameter] public User? CurrentUser { get; set; }

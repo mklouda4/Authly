@@ -9,25 +9,17 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IJSRuntime JSRuntime
 
-<div class="logout-container">
-    <div class="logout-card">
-        <div class="logout-content">
-            <svg class="logout-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/>
-                <path d="M16 12l-4-4-4 4"/>
-            </svg>
-            <span class="logout-text">@LocalizationService.GetString("LoggingOut")</span>
-        </div>
-        
-        <!-- Clean HTML form for logout -->
-        <form method="post" action="@Authorization.Local.LocalAuth.LogoutUri" id="logoutForm" style="display: none;">
-            @if (!string.IsNullOrEmpty(ReturnUrl))
-            {
-                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
-            }
-        </form>
-    </div>
-</div>
+<main class="auth" id="main">
+    <p class="row" role="status"><span class="spinner" aria-hidden="true"></span>@LocalizationService.GetString("LoggingOut")</p>
+
+    <!-- Clean HTML form for logout -->
+    <form method="post" action="@Authorization.Local.LocalAuth.LogoutUri" id="logoutForm" hidden>
+        @if (!string.IsNullOrEmpty(ReturnUrl))
+        {
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+        }
+    </form>
+</main>
 
 @code {
     [Parameter, SupplyParameterFromQuery]

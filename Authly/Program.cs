@@ -367,8 +367,6 @@ namespace Authly
             // Authentication State Provider for Blazor Server
             _ = builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
-            // Register ThemeService for server
-            _ = builder.Services.AddScoped<IThemeService, ThemeService>();
 
             // Register AuthService for authentication
             _ = builder.Services.AddScoped<IAuthService, AuthService>();

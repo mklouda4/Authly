@@ -45,7 +45,7 @@
             if (path == currentPath) return;
             currentPath = path;
 
-            string pageTitle = GetPageTitleFromPath(path);
+            string pageTitle = GetPageTitleFromPath(path.Split('?')[0]);
             string fullTitle = ApplicationService.GetPageTitle(pageTitle);
             
             await JSRuntime.InvokeVoidAsync("eval", $"document.title = '{fullTitle.Replace("'", "\\'")}';");
