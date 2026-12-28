@@ -98,8 +98,14 @@ namespace Authly.Middleware
                     appLogger.Log("ExternalAuthMiddleware", "User not authenticated - redirecting to login");
 
                     var originalHost = context.Request.Headers["X-Forwarded-Host"].FirstOrDefault();
+                    // nginx sends X-Original-URI, Traefik X-Forwarded-Uri
                     var originalPath = context.Request.Headers["X-Original-URI"].FirstOrDefault() ??
+                                   context.Request.Headers["X-Forwarded-Uri"].FirstOrDefault() ??
                                    context.Request.Query["returnUrl"].FirstOrDefault() ?? "/";
+                    if (!originalPath.StartsWith('/'))
+                    {
+                        originalPath = "/" + originalPath;
+                    }
                     var originalScheme = context.Request.Headers["X-Forwarded-Proto"].FirstOrDefault() ?? "https";
 
                     var fullReturnUrl = $"{originalScheme}://{originalHost}{originalPath}";

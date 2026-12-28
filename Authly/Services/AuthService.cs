@@ -147,6 +147,13 @@ namespace Authly.Services
                     return false;
                 }
 
+                // Checked before any change: the storage returns a shared instance
+                if (!string.IsNullOrEmpty(password) && password.Length < Authorization.PasswordHashing.MinimumLength)
+                {
+                    _logger.LogWarning("AuthService", $"User {currentUser.Id} tried to set a password shorter than {Authorization.PasswordHashing.MinimumLength} characters");
+                    return false;
+                }
+
                 // Update user data
                 currentUser.FullName = fullName;
                 currentUser.Email = email;

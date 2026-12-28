@@ -272,7 +272,7 @@ namespace Authly
                 options.Password.RequireLowercase = false;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;
-                options.Password.RequiredLength = 1;
+                options.Password.RequiredLength = PasswordHashing.MinimumLength;
                 options.Password.RequiredUniqueChars = 1;
 
                 // User settings

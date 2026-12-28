@@ -1,138 +1,85 @@
+using Authly.Configuration;
+using Microsoft.Extensions.Options;
+
 namespace Authly.Services
 {
     /// <summary>
-    /// Interface for URL validation service that provides protection against open redirect attacks
-    /// by validating and sanitizing return URLs used in authentication flows
+    /// Protects login and logout redirects against open redirect attacks
     /// </summary>
     public interface IUrlValidator
     {
         /// <summary>
-        /// Adds a domain to the whitelist of allowed redirect domains
+        /// Returns the URL when it is safe to redirect to, otherwise the dashboard
         /// </summary>
-        /// <param name="domain">The domain to add to the whitelist</param>
-        void AddAllowedDomain(string domain);
-        
-        /// <summary>
-        /// Validates and sanitizes a return URL to prevent open redirect vulnerabilities
-        /// </summary>
-        /// <param name="returnUrl">The URL to validate and sanitize</param>
-        /// <param name="currentHost">The current host for comparison and validation</param>
-        /// <returns>A safe URL or a fallback URL if validation fails</returns>
+        /// <param name="returnUrl">URL from the query string or a form; may be controlled by an attacker</param>
+        /// <param name="currentHost">Host (and port) of the current request</param>
         string ValidateReturnUrl(string? returnUrl, string currentHost);
+
+        /// <summary>
+        /// Checks that an absolute URL points to this server or to HTTPS on the configured domain and its subdomains
+        /// </summary>
+        bool IsTrustedAbsoluteUrl(string? url, string currentHost);
     }
 
     /// <summary>
-    /// URL validation service that provides comprehensive protection against open redirect attacks.
-    /// This service validates return URLs used in authentication flows to ensure users are only
-    /// redirected to trusted locations, preventing malicious redirects to external sites.
+    /// Allows local paths, the current host and the configured domain (AUTHLY_DOMAIN) including its subdomains.
+    /// Forward-auth sends users back to a protected service, so absolute URLs within the domain have to work.
     /// </summary>
-    public class UrlValidator : IUrlValidator
+    public class UrlValidator(IOptions<ApplicationOptions> options) : IUrlValidator
     {
-        /// <summary>
-        /// Whitelist of domains that are allowed for redirect operations.
-        /// Uses case-insensitive comparison for domain matching.
-        /// </summary>
-        private readonly HashSet<string> AllowedDomains = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "localhost",      // Local development
-            "localhost:7283",      // Local development
-            "127.0.0.1",     // IPv4 loopback
-            "10.0.0.1"       // Common internal network address
-        };
-
-        /// <summary>
-        /// Default fallback URL used when validation fails or no return URL is provided.
-        /// Points to the main dashboard to ensure users land on a safe page.
-        /// </summary>
         private const string DefaultReturnUrl = "/dashboard";
 
-        /// <summary>
-        /// Validates and sanitizes a return URL to prevent open redirect vulnerabilities.
-        /// This method implements multiple security checks:
-        /// 1. Handles null/empty URLs with safe defaults
-        /// 2. Validates relative URLs (starting with single slash)
-        /// 3. Rejects protocol-relative URLs (starting with //)
-        /// 4. Validates absolute URLs against domain whitelist
-        /// 5. Normalizes local URLs to relative format
-        /// </summary>
-        /// <param name="returnUrl">The URL to validate - may come from query parameters or form data</param>
-        /// <param name="currentHost">The current request host for security comparison</param>
-        /// <returns>A validated and sanitized URL, or the default fallback URL if validation fails</returns>
+        private readonly string? _domain = options.Value.Domain?.Trim().TrimStart('.');
+
+        /// <inheritdoc />
         public string ValidateReturnUrl(string? returnUrl, string currentHost)
         {
-            // Handle null, empty, or whitespace-only URLs
-            if (string.IsNullOrWhiteSpace(returnUrl))
+            if (string.IsNullOrWhiteSpace(returnUrl) || HasAmbiguousCharacters(returnUrl) || returnUrl.StartsWith("//"))
             {
                 return DefaultReturnUrl;
             }
 
-            // Validate relative URLs (safe pattern: starts with / but not //)
-            // Relative URLs are generally safe as they stay within the same origin
-            if (returnUrl.StartsWith("/") && !returnUrl.StartsWith("//"))
+            if (returnUrl.StartsWith('/'))
             {
-                // Additional security check: reject protocol-relative URLs that could bypass validation
                 return returnUrl;
             }
 
-            // Normalize URLs without protocol scheme to relative format
-            // This handles cases where users might input "dashboard" instead of "/dashboard"
-            if (!returnUrl.Contains("://") && !returnUrl.StartsWith("//"))
+            // "dashboard" is accepted as "/dashboard"
+            if (!returnUrl.Contains("://"))
             {
-                return "/" + returnUrl.TrimStart('/');
+                return "/" + returnUrl;
             }
-            return returnUrl;
-            //// Handle absolute URLs - require strict validation against whitelist
-            //if (Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri))
-            //{
-            //    // Validate the host against our security whitelist
-            //    if (IsAllowedDomain(uri.Host, currentHost))
-            //    {
-            //        return returnUrl;
-            //    }
 
-            //    // Log potential security attempt (absolute URL to untrusted domain)
-            //    // Note: In production, consider logging this for security monitoring
-            //}
-
-            //// Security fallback: if all validation fails, redirect to safe default
-            //// This prevents any potential bypass attempts
-            //return DefaultReturnUrl;
+            return IsTrustedAbsoluteUrl(returnUrl, currentHost) ? returnUrl : DefaultReturnUrl;
         }
 
-        /// <summary>
-        /// Determines if a domain is allowed for redirect operations by checking against
-        /// the current host and the configured whitelist of trusted domains.
-        /// </summary>
-        /// <param name="host">The host/domain to validate</param>
-        /// <param name="currentHost">The current request host (always considered safe)</param>
-        /// <returns>True if the domain is allowed, false if it should be rejected</returns>
-        private bool IsAllowedDomain(string host, string currentHost)
+        /// <inheritdoc />
+        public bool IsTrustedAbsoluteUrl(string? url, string currentHost)
         {
-            // The current host is always considered safe (same-origin policy)
-            if (string.Equals(host, currentHost, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(url) || HasAmbiguousCharacters(url) ||
+                !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.UserInfo.Length > 0 ||
+                (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            {
+                return false;
+            }
+
+            // Behind a TLS-terminating proxy the application may see its own URL as http
+            if (string.Equals(uri.Authority, currentHost, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
 
-            // Check against the configured whitelist of trusted domains
-            return AllowedDomains.Contains(host);
+            return uri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(_domain) &&
+                (string.Equals(uri.Host, _domain, StringComparison.OrdinalIgnoreCase) ||
+                 uri.Host.EndsWith("." + _domain, StringComparison.OrdinalIgnoreCase));
         }
 
-        /// <summary>
-        /// Adds a domain to the whitelist of allowed redirect domains.
-        /// This method is useful for runtime configuration of trusted domains.
-        /// </summary>
-        /// <param name="domain">The domain to add to the whitelist (e.g., "example.com")</param>
-        /// <remarks>
-        /// Use this method to dynamically configure trusted domains at application startup
-        /// or when loading configuration from external sources. Domain comparison is case-insensitive.
-        /// </remarks>
-        public void AddAllowedDomain(string domain)
+        // Browsers drop tabs and newlines and treat "\" as "/", so "/\evil.example" would leave the site
+        private static bool HasAmbiguousCharacters(string url)
         {
-            if (!string.IsNullOrWhiteSpace(domain))
-            {
-                AllowedDomains.Add(domain);
-            }
+            var pathEnd = url.IndexOfAny(['?', '#']);
+            var path = pathEnd < 0 ? url : url[..pathEnd];
+            return path.Contains('\\') || url.Any(char.IsControl);
         }
     }
 }

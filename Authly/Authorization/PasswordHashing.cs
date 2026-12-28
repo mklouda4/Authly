@@ -9,6 +9,11 @@ namespace Authly.Authorization
     /// </summary>
     public static class PasswordHashing
     {
+        /// <summary>
+        /// Minimum length of a newly set password. Existing passwords keep working.
+        /// </summary>
+        public const int MinimumLength = 12;
+
         private static readonly PasswordHasher<User> Hasher = new();
 
         /// <summary>

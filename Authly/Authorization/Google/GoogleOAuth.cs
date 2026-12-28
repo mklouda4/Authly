@@ -366,7 +366,7 @@ namespace Authly.Authorization.Google
                 if (!tokenResponse.IsSuccessStatusCode)
                 {
                     _appLogger.LogError("GoogleOAuth", $"Token exchange failed: {tokenContent}");
-                    context.Response.Redirect($"/login?error=token_failed&details={Uri.EscapeDataString(tokenContent)}");
+                    context.Response.Redirect("/login?error=token_failed");
                     return;
                 }
 
@@ -399,6 +399,14 @@ namespace Authly.Authorization.Google
                 var email = userInfo?["email"]?.ToString();
                 var name = userInfo?["name"]?.ToString();
                 var googleId = userInfo?["id"]?.ToString();
+
+                // The account is matched by email, so an unverified address must never be used
+                if (userInfo?.TryGetValue("verified_email", out var verified) == true && !string.Equals(verified?.ToString(), "true", StringComparison.OrdinalIgnoreCase))
+                {
+                    _appLogger.LogWarning("GoogleOAuth", "Google account has an unverified email");
+                    context.Response.Redirect("/login?error=missing_user_info");
+                    return;
+                }
 
                 // Validate required user information
                 if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(googleId))
@@ -471,7 +479,7 @@ namespace Authly.Authorization.Google
             catch (Exception ex)
             {
                 _appLogger.LogError("GoogleOAuth", $"Error during Google OAuth callback processing: {ex.Message}", ex);
-                context.Response.Redirect("/login?error=callback_exception&details={Uri.EscapeDataString(ex.Message)}");
+                context.Response.Redirect("/login?error=callback_exception");
             }
         }
     }

@@ -1,1 +1,4 @@
 Authly.Tests/
+
+**/wwwroot/data
+**/wwwroot/keys

@@ -10,6 +10,7 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 @inject IAuthService AuthService
+@inject IUrlValidator UrlValidator
 
 @if (isUserAuthenticated)
 {
@@ -301,7 +302,7 @@ else
         if (isUserAuthenticated)
         {
             AppLogger.Log("Login", "User is authenticated, redirecting...");
-            Navigation.NavigateTo(string.IsNullOrEmpty(ReturnUrl) ? "/dashboard" : ReturnUrl);
+            Navigation.NavigateTo(UrlValidator.ValidateReturnUrl(ReturnUrl, new Uri(Navigation.BaseUri).Authority));
         }
         else
         {

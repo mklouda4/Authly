@@ -54,12 +54,8 @@ namespace Authly.Services
                     {
                         // Generate new key (only for development!)
                         _rsa = RSA.Create(2048);
-                        _logger.LogWarning(nameof(SharedKeys), "Generated new RSA key - use RsaPrivateKey in production!");
-
-                        // For development - log the private key
-                        var privateKeyBytes = _rsa.ExportRSAPrivateKey();
-                        var privateKeyBase64 = Convert.ToBase64String(privateKeyBytes);
-                        _logger.LogInfo(nameof(SharedKeys), $"Generated RSA Private Key (base64): {privateKeyBase64}");
+                        // Never log the key: whoever reads the log could sign tokens for any user
+                        _logger.LogWarning(nameof(SharedKeys), "Generated a temporary RSA key, issued tokens will not survive a restart - set AUTHLY_OIDC_RSA_PRIVATE_KEY in production!");
                     }
                 }
                 catch (Exception ex)

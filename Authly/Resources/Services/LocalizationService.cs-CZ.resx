@@ -219,6 +219,9 @@
   <data name="NewPassword" xml:space="preserve">
     <value>Nové heslo (volitelné)</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Heslo musí mít alespoň {0} znaků</value>
+  </data>
   <data name="PasswordPlaceholder" xml:space="preserve">
     <value>Ponechte prázdné pro zachování současného hesla</value>
   </data>

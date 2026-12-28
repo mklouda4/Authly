@@ -371,7 +371,7 @@ namespace Authly.Authorization.GitHub
                 if (!tokenResponse.IsSuccessStatusCode)
                 {
                     _appLogger.LogError("GitHubOAuth", $"Token exchange failed: {tokenContent}");
-                    context.Response.Redirect($"/login?error=token_failed&details={Uri.EscapeDataString(tokenContent)}");
+                    context.Response.Redirect("/login?error=token_failed");
                     return;
                 }
 
@@ -421,9 +421,10 @@ namespace Authly.Authorization.GitHub
                     var emails = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement[]>(emailContent);
                     if (emails != null)
                     {
-                        // Find primary email or first verified email
+                        // The account is matched by email, so an unverified address must never be used
                         var primaryEmail = emails.FirstOrDefault(e =>
-                            e.TryGetProperty("primary", out var primary) && primary.GetBoolean());
+                            e.TryGetProperty("primary", out var primary) && primary.GetBoolean() &&
+                            e.TryGetProperty("verified", out var primaryVerified) && primaryVerified.GetBoolean());
 
                         if (primaryEmail.ValueKind != System.Text.Json.JsonValueKind.Undefined)
                         {
@@ -521,7 +522,7 @@ namespace Authly.Authorization.GitHub
             catch (Exception ex)
             {
                 _appLogger.LogError("GitHubOAuth", $"Error during GitHub OAuth callback processing: {ex.Message}", ex);
-                context.Response.Redirect($"/login?error=callback_exception&details={Uri.EscapeDataString(ex.Message)}");
+                context.Response.Redirect("/login?error=callback_exception");
             }
         }
     }

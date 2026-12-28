@@ -366,7 +366,7 @@ namespace Authly.Authorization.Microsoft
                 if (!tokenResponse.IsSuccessStatusCode)
                 {
                     _appLogger.LogError("MicrosoftOAuth", $"Token exchange failed: {tokenContent}");
-                    context.Response.Redirect($"/login?error=token_failed&details={Uri.EscapeDataString(tokenContent)}");
+                    context.Response.Redirect("/login?error=token_failed");
                     return;
                 }
 
@@ -474,7 +474,7 @@ namespace Authly.Authorization.Microsoft
             catch (Exception ex)
             {
                 _appLogger.LogError("MicrosoftOAuth", $"Error during Microsoft OAuth callback processing: {ex.Message}", ex);
-                context.Response.Redirect($"/login?error=callback_exception&details={Uri.EscapeDataString(ex.Message)}");
+                context.Response.Redirect("/login?error=callback_exception");
             }
         }
     }

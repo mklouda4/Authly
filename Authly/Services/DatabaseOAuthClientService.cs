@@ -2,6 +2,7 @@ using Authly.Models;
 using Authly.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace Authly.Services
 {
@@ -49,6 +50,12 @@ namespace Authly.Services
         /// Check if redirect URI is valid for client
         /// </summary>
         Task<bool> IsValidRedirectUriAsync(string clientId, string redirectUri);
+
+        /// <summary>
+        /// Check if the URL has the same origin as a redirect URI of any enabled client.
+        /// Clients have no separate list of post-logout URIs. Custom schemes must match exactly.
+        /// </summary>
+        Task<bool> IsRegisteredOriginAsync(string url);
 
         /// <summary>
         /// Generate new client secret
@@ -224,7 +231,8 @@ namespace Authly.Services
             }
 
             // Confidential clients require secret
-            return !string.IsNullOrEmpty(clientSecret) && client.ClientSecret == clientSecret;
+            return !string.IsNullOrEmpty(clientSecret) && !string.IsNullOrEmpty(client.ClientSecret) &&
+                CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(client.ClientSecret), Encoding.UTF8.GetBytes(clientSecret));
         }
 
         public async Task<bool> IsValidRedirectUriAsync(string clientId, string redirectUri)
@@ -236,6 +244,22 @@ namespace Authly.Services
             }
 
             return client.RedirectUris.Contains(redirectUri);
+        }
+
+        public async Task<bool> IsRegisteredOriginAsync(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var target))
+            {
+                return false;
+            }
+
+            var isWeb = target.Scheme == Uri.UriSchemeHttps || target.Scheme == Uri.UriSchemeHttp;
+            var clients = await _context.OAuthClients.AsNoTracking().Where(c => c.Enabled).ToListAsync();
+            return clients.SelectMany(c => c.RedirectUris).Any(registered =>
+                isWeb
+                    ? Uri.TryCreate(registered, UriKind.Absolute, out var uri) && uri.Scheme == target.Scheme &&
+                      string.Equals(uri.Authority, target.Authority, StringComparison.OrdinalIgnoreCase)
+                    : string.Equals(registered, url, StringComparison.Ordinal));
         }
 
         public async Task<string> RegenerateClientSecretAsync(string clientId)

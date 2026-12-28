@@ -389,6 +389,12 @@
 
         try
         {
+            if (!string.IsNullOrEmpty(editModel.Password) && editModel.Password.Length < Authorization.PasswordHashing.MinimumLength)
+            {
+                editErrorMessage = string.Format(LocalizationService.GetString("PasswordTooShort"), Authorization.PasswordHashing.MinimumLength);
+                return;
+            }
+
             var success = await AuthService.UpdateUserAsync(editModel.FullName, editModel.Email, editModel.Password, editModel.HasTotp);
 
             if (success)

@@ -1,41 +1,21 @@
-# Use the official .NET 10 runtime as base image
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 EXPOSE 80
-# Install curl for health checks
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+# curl is used by the container health check
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 
-# Use the official .NET 10 SDK for building
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-
-# Copy everything first and debug what we have
-COPY . .
-
-# Debug: Show what files are available
-RUN echo "=== All files in build context ===" && \
-    find . -type f | head -20 && \
-    echo "=== Looking for .csproj files ===" && \
-    find . -name "*.csproj" -type f && \
-    echo "=== Directory structure ===" && \
-    ls -la
-
-# Find the .csproj file and restore
-RUN find . -name "*.csproj" -exec dotnet restore {} \;
-
-# Build the project
-RUN find . -name "*.csproj" -exec dotnet build {} -c Release -o /app/build \;
-
-FROM build AS publish
-RUN find . -name "*.csproj" -exec dotnet publish {} -c Release -o /app/publish /p:UseAppHost=false \;
+# Restore in its own layer so it is cached until the packages change
+COPY Authly/Authly.csproj Authly/
+RUN dotnet restore Authly/Authly.csproj
+COPY Authly/ Authly/
+RUN dotnet publish Authly/Authly.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 FROM base AS final
 WORKDIR /app
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
 
-LABEL org.opencontainers.image.created=${BUILDTIME}
-LABEL org.opencontainers.image.version=${VERSION}
-LABEL org.opencontainers.image.revision=${REVISION}
 LABEL org.opencontainers.image.title="Authly"
 LABEL org.opencontainers.image.description="Modern Authentication Server"
 LABEL org.opencontainers.image.source="https://git.mjhome.cz/mklouda/authly"
@@ -44,11 +24,7 @@ LABEL org.opencontainers.image.documentation="https://git.mjhome.cz/mklouda/auth
 LABEL org.opencontainers.image.vendor="mklouda"
 LABEL org.opencontainers.image.licenses="MIT"
 
-# Create data directory for file storage
-RUN mkdir -p /app/data
+# Empty mount points: a new volume must not start with the development accounts
+RUN mkdir -p /app/wwwroot/data /app/wwwroot/keys
 
-# Debug: Show what was published
-RUN echo "=== Published files ===" && ls -la
-
-# Set the entry point using JSON array format
 ENTRYPOINT ["dotnet", "Authly.dll"]

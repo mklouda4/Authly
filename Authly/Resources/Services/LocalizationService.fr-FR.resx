@@ -219,6 +219,9 @@
   <data name="NewPassword" xml:space="preserve">
     <value>Nouveau mot de passe (optionnel)</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Le mot de passe doit contenir au moins {0} caractères</value>
+  </data>
   <data name="PasswordPlaceholder" xml:space="preserve">
     <value>Laissez vide pour conserver le mot de passe actuel</value>
   </data>

@@ -223,7 +223,8 @@ namespace Authly.Controllers
         ISecurityService securityService,
         IOAuthClientService clientService,
         IApplicationLogger logger,
-        IOAuthAuthorizationService authorizationService
+        IOAuthAuthorizationService authorizationService,
+        IUrlValidator urlValidator
         ) : ControllerBase
     {
 
@@ -482,6 +483,13 @@ namespace Authly.Controllers
 
                 if (!string.IsNullOrEmpty(post_logout_redirect_uri))
                 {
+                    if (!urlValidator.IsTrustedAbsoluteUrl(post_logout_redirect_uri, Request.Host.Value ?? string.Empty) &&
+                        !await clientService.IsRegisteredOriginAsync(post_logout_redirect_uri))
+                    {
+                        logger.LogWarning(nameof(OidcConnectController), "Sign out: post_logout_redirect_uri does not belong to a registered client, redirecting to login");
+                        return Redirect("/login");
+                    }
+
                     var redirectUrl = post_logout_redirect_uri;
                     if (!string.IsNullOrEmpty(state))
                     {
