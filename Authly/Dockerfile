@@ -11,6 +11,8 @@ COPY Authly/Authly.csproj Authly/
 RUN dotnet restore Authly/Authly.csproj
 COPY Authly/ Authly/
 RUN dotnet publish Authly/Authly.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
+# Without this script no page is rendered, not even the sign-in
+RUN ls /app/publish/wwwroot/_framework/blazor.web*.js
 
 FROM base AS final
 WORKDIR /app
