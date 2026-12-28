@@ -522,6 +522,8 @@ namespace Authly
                 await next();
             });
 
+            // Druhá pojistka: složky jsou skryté i pro jiný zápis cesty (např. //data/users.json)
+            app.Environment.WebRootFileProvider = new PrivateFoldersFileProvider(app.Environment.WebRootFileProvider);
             _ = app.UseStaticFiles();
             _ = app.UseRouting();
 
